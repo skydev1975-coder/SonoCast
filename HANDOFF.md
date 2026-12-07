@@ -1,4 +1,4 @@
-# SonoCast HANDOFF (v1.3.4, versionCode 22)
+# SonoCast HANDOFF (v1.3.5, versionCode 23)
 
 Personal Android app (com.sky75.sonocast, repo skydev1975-coder/SonoCast). Captures phone audio
 (AudioPlaybackCapture + MediaProjection) and streams it to a Sonos Play:1 "Media Room" (192.168.1.214), with EQ.

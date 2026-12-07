@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.5
+- Volume keys button now opens a short 2-step guide: step 1 opens SonoCast's App info (where "Allow restricted settings" lives), step 2 opens Accessibility. Before, it only opened Accessibility, where the switch stayed greyed out
+
 ## 1.3.4
 - Back to the 1.2.4 phone-mute behavior (mute after 0.8 s of music, no 1-second re-mute guard) to stop pauses when apps like Firefox or Reddit load. Keeps the newer status text, tips and volume-key helper
 
