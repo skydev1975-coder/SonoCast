@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.7
+- Volume keys now show a small on-screen Sonos volume bar (Android hides its own bar when the helper takes the keys)
+- Volume keys guide step 2 now says Accessibility > Installed apps > SonoCast volume keys
+
 ## 1.3.6
 - Volume keys guide step 1 now opens SonoCast's App permissions page directly (the three-dot menu with "Allow restricted settings" is there, not on the main App info page)
 
