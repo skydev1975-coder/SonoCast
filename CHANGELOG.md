@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.6
+- Volume keys guide step 1 now opens SonoCast's App permissions page directly (the three-dot menu with "Allow restricted settings" is there, not on the main App info page)
+
 ## 1.3.5
 - Volume keys button now opens a short 2-step guide: step 1 opens SonoCast's App info (where "Allow restricted settings" lives), step 2 opens Accessibility. Before, it only opened Accessibility, where the switch stayed greyed out
 

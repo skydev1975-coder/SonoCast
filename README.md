@@ -34,7 +34,7 @@ All builds are signed with the bundled personal key (`app/sonocast.jks`), so new
 
 ## Volume keys in any app (setup)
 Some music apps grab the volume keys. The optional "SonoCast volume keys" switch fixes that.
-1. Settings > Apps > **SonoCast** > top-right menu > **Allow restricted settings** (Samsung blocks sideloaded apps until you do).
+1. Settings > Apps > **SonoCast** > **Permissions** > top-right three dots > **Allow restricted settings** (Samsung blocks installed apps until you do). The in-app button opens this page for you.
 2. Settings > Accessibility > Installed apps > **SonoCast volume keys** > **On** > **Allow**.
 3. If it asks how to start the function, tap **Cancel**. No shortcut is needed.
 
