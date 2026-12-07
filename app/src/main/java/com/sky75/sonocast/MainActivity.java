@@ -456,7 +456,7 @@ public final class MainActivity extends Activity implements AppState.Listener {
         if (SonoKeyService.connected) { toast("Already on"); return; }
         new AlertDialog.Builder(this)
                 .setTitle("Volume keys: 2 steps")
-                .setMessage("1. Open App permissions, tap the three dots (top right), then \"Allow restricted settings\". (Phones block installed apps until you do.)\n\n2. Open Accessibility, then SonoCast volume keys, and switch it on.")
+                .setMessage("1. Open App permissions, tap the three dots (top right), then \"Allow restricted settings\". (Phones block installed apps until you do.)\n\n2. Open Accessibility, tap Installed apps, then SonoCast volume keys, and switch it on.")
                 .setPositiveButton("1. Permissions", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         try {

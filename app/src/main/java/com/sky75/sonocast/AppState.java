@@ -13,7 +13,7 @@ public final class AppState {
 
     public interface Listener { void onStateChanged(); }
 
-    public static final String VERSION_NAME = "1.3.6";
+    public static final String VERSION_NAME = "1.3.7";
     public static final String REPO = "skydev1975-coder/SonoCast";
     public static final String GITHUB_URL = "https://github.com/skydev1975-coder";
     public static final String ISSUES_URL = "https://github.com/skydev1975-coder/SonoCast/issues/new";
