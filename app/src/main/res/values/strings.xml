@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">SonoCast</string>
+    <string name="key_service_desc">Lets the volume keys control your Sonos while casting, in any app. SonoCast reads only the volume keys, nothing else.</string>
+</resources>
