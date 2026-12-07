@@ -456,13 +456,19 @@ public final class MainActivity extends Activity implements AppState.Listener {
         if (SonoKeyService.connected) { toast("Already on"); return; }
         new AlertDialog.Builder(this)
                 .setTitle("Volume keys: 2 steps")
-                .setMessage("1. Open App info, tap the three dots (top right), then \"Allow restricted settings\". (Phones block installed apps until you do.)\n\n2. Open Accessibility, then SonoCast volume keys, and switch it on.")
-                .setPositiveButton("1. App info", new DialogInterface.OnClickListener() {
+                .setMessage("1. Open App permissions, tap the three dots (top right), then \"Allow restricted settings\". (Phones block installed apps until you do.)\n\n2. Open Accessibility, then SonoCast volume keys, and switch it on.")
+                .setPositiveButton("1. Permissions", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         try {
-                            startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                    android.net.Uri.parse("package:" + getPackageName())));
-                        } catch (Exception e) { toast("Open Settings > Apps > SonoCast"); }
+                            startActivity(new Intent("android.intent.action.MANAGE_APP_PERMISSIONS")
+                                    .putExtra("android.intent.extra.PACKAGE_NAME", getPackageName()));
+                        } catch (Exception e) {
+                            try {
+                                startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        android.net.Uri.parse("package:" + getPackageName())));
+                                toast("Tap Permissions, then the three dots");
+                            } catch (Exception e2) { toast("Open Settings > Apps > SonoCast > Permissions"); }
+                        }
                     }
                 })
                 .setNeutralButton("2. Accessibility", new DialogInterface.OnClickListener() {
