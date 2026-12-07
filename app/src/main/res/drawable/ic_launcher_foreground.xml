@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- speaker body (Play:1 style rounded box) -->
+    <path android:fillColor="#00000000" android:strokeColor="#00E5FF" android:strokeWidth="3"
+        android:pathData="M36,34 h20 a5,5 0 0 1 5,5 v30 a5,5 0 0 1 -5,5 h-20 a5,5 0 0 1 -5,-5 v-30 a5,5 0 0 1 5,-5 z"/>
+    <!-- woofer -->
+    <path android:fillColor="#00000000" android:strokeColor="#00E5FF" android:strokeWidth="2.5"
+        android:pathData="M46,52 m-8,0 a8,8 0 1 0 16,0 a8,8 0 1 0 -16,0"/>
+    <path android:fillColor="#FF2D95" android:pathData="M46,52 m-3,0 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0"/>
+    <!-- grille line -->
+    <path android:fillColor="#00E5FF" android:pathData="M39,39 h14 v2.5 h-14 z"/>
+    <!-- sound waves -->
+    <path android:fillColor="#00000000" android:strokeColor="#FF2D95" android:strokeWidth="3"
+        android:strokeLineCap="round" android:pathData="M67,45 q5,9 0,18"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FF2D95" android:strokeWidth="3"
+        android:strokeLineCap="round" android:pathData="M73,40 q9,14 0,28"/>
+</vector>

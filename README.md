@@ -1,0 +1,41 @@
+# SonoCast
+
+Sends **any** app's audio on your Android phone (SimpMusic, Spotify, YouTube, games…) to a Sonos Play:1 (or any Sonos) on your Wi-Fi, with a 5-band EQ + preamp.
+
+**Free forever.** No ads, no license key, no account, no trial, no expiry. The app never stops working and nothing is locked behind payment. Donations are optional and unlock nothing.
+
+## How it works
+1. Android's playback-capture API grabs everything playing as media (Android 10+).
+2. The EQ is applied on the phone.
+3. The phone runs a tiny web server (`http://<phone-ip>:8899/stream.wav`), and the Sonos is told to play it as a radio stream.
+
+## Build the APK
+**GitHub (no Android Studio needed):** push this repo — the "Build APK" action runs automatically. Open the run in the **Actions** tab → download **SonoCast-apk** → unzip → copy the `.apk` to your phone and install it. You'll need to allow installs from unknown sources.
+
+**Android Studio:** open the folder, then *Build → Build APK(s)*.
+
+All builds are signed with the bundled personal key (`app/sonocast.jks`), so new versions install over old ones.
+
+## Use
+1. Open SonoCast. It scans for speakers, or you can type the speaker's IP. Find the IP in the Sonos app under *Settings → System → About My System*.
+2. Tap the speaker, then **START CASTING**.
+3. Allow the audio permission. Android shows an "audio share" style prompt (it may say record/cast screen). Choose **Entire screen**: only sound is shared.
+4. Play music in any app. Control it from the notification: Vol −, Vol +, Reconnect, Stop.
+
+## Notes
+- **Made for music.** Video will be about 2 seconds behind the picture. That is how Sonos works, not an app problem.
+- Choppy sound? Raise **Smoothness** in the app (higher = steadier, slightly more delay).
+- Phone volume buttons change the Sonos volume while casting.
+- Expect about 2 s of delay, because Sonos buffers streams. That's fine for music, not for video lip-sync.
+- Apps that opt out of capture (some banking or DRM video apps) won't be heard. Music apps generally allow it.
+- A stereo-paired or grouped Play:1 is handled: the stream goes to the group's coordinator automatically.
+- One stream can last up to about 6.7 hours. If it ends, tap **Reconnect** in the notification.
+- Phone and Sonos must be on the same Wi-Fi network.
+
+## Volume keys in any app (setup)
+Some music apps grab the volume keys. The optional "SonoCast volume keys" switch fixes that.
+1. Settings > Apps > **SonoCast** > top-right menu > **Allow restricted settings** (Samsung blocks sideloaded apps until you do).
+2. Settings > Accessibility > Installed apps > **SonoCast volume keys** > **On** > **Allow**.
+3. If it asks how to start the function, tap **Cancel**. No shortcut is needed.
+
+Screenshots of each step are in `docs/screenshots/`.
