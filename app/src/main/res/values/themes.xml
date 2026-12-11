@@ -1,10 +1,10 @@
 <resources>
-    <color name="sc_bg">#0B0F14</color>
+    <color name="sc_bg">#151516</color>
     <color name="sc_icon_bg">#0D1220</color>
     <style name="Theme.SonoCast" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/sc_bg</item>
         <item name="android:statusBarColor">@color/sc_bg</item>
         <item name="android:navigationBarColor">@color/sc_bg</item>
-        <item name="android:colorAccent">#00E5FF</item>
+        <item name="android:colorAccent">#B8B8BE</item>
     </style>
 </resources>

@@ -7,14 +7,14 @@ Sends **any** app's audio on your Android phone (SimpMusic, Spotify, YouTube, ga
 ## How it works
 1. Android's playback-capture API grabs everything playing as media (Android 10+).
 2. The EQ is applied on the phone.
-3. The phone runs a tiny web server (`http://<phone-ip>:8899/stream.wav`), and the Sonos is told to play it as a radio stream.
+3. The phone runs a tiny web server (`http://<phone-ip>:8899/stream.wav`), and the Sonos is told to play it as a stream.
 
 ## Build the APK
 **GitHub (no Android Studio needed):** push this repo — the "Build APK" action runs automatically. Open the run in the **Actions** tab → download **SonoCast-apk** → unzip → copy the `.apk` to your phone and install it. You'll need to allow installs from unknown sources.
 
 **Android Studio:** open the folder, then *Build → Build APK(s)*.
 
-All builds are signed with the bundled personal key (`app/sonocast.jks`), so new versions install over old ones.
+Releases are signed with the author's personal key, so new versions install over old ones. A build you make yourself has a different signature, so Android treats it as a separate install.
 
 ## Use
 1. Open SonoCast. It scans for speakers, or you can type the speaker's IP. Find the IP in the Sonos app under *Settings → System → About My System*.
@@ -31,6 +31,7 @@ All builds are signed with the bundled personal key (`app/sonocast.jks`), so new
 - A stereo-paired or grouped Play:1 is handled: the stream goes to the group's coordinator automatically.
 - One stream can last up to about 6.7 hours. If it ends, tap **Reconnect** in the notification.
 - Phone and Sonos must be on the same Wi-Fi network.
+- **A quick sound blip when you open certain apps?** That's Android, not SonoCast. When some apps launch (Reddit, for example), Android pauses audio capture for about a second. Any app that shares phone audio can run into it, and other Sonos streaming apps do the same. Your music picks back up on its own right after.
 
 ## Volume keys in any app (setup)
 Some music apps grab the volume keys. The optional "SonoCast volume keys" switch fixes that.
@@ -39,3 +40,11 @@ Some music apps grab the volume keys. The optional "SonoCast volume keys" switch
 3. If it asks how to start the function, tap **Cancel**. No shortcut is needed.
 
 Screenshots of each step are in `docs/screenshots/`.
+
+## Support and donations
+SonoCast is free forever. If you like it, you can say thanks (optional, unlocks nothing):
+- Buy me a coffee: https://buymeacoffee.com/skydev1975n
+- Card donation (Square): https://square.link/u/V0XEInQx
+- Bitcoin: `3KTYCLkBbWiJEiszsNtQheNNH8Gmxtk2LE`
+
+Questions, bugs or ideas: https://github.com/skydev1975-coder/SonoCast/issues/new

@@ -43,7 +43,6 @@ public final class CastService extends Service {
     public static final String ACTION_VOL_DOWN = "com.sky75.sonocast.VOL_DOWN";
     public static final String ACTION_SET_VOL = "com.sky75.sonocast.SET_VOL";
     public static final String ACTION_RECONNECT = "com.sky75.sonocast.RECONNECT";
-    public static final String ACTION_SLEEP = "com.sky75.sonocast.SLEEP";
 
     public static final String EXTRA_RESULT_CODE = "result_code";
     public static final String EXTRA_DATA = "data";
@@ -54,7 +53,6 @@ public final class CastService extends Service {
     public static final String EXTRA_INDEX = "index";
     public static final String EXTRA_MODE = "mode";
     public static final String EXTRA_BUFFER = "buffer";
-    public static final String EXTRA_SLEEP_MIN = "sleep_min";
     public static final String EXTRA_UID = "capture_uid";
 
     private static final int KEY_STEP = 4;
@@ -133,7 +131,6 @@ public final class CastService extends Service {
             case ACTION_VOL_DOWN: changeVolume(-KEY_STEP); break;
             case ACTION_SET_VOL: setVolume(intent.getIntExtra(EXTRA_INDEX, -1), intent.getIntExtra(EXTRA_VOLUME, -1)); break;
             case ACTION_RECONNECT: connectSpeaker(); break;
-            case ACTION_SLEEP: setSleep(intent.getIntExtra(EXTRA_SLEEP_MIN, 0)); break;
             default: break;
         }
         return START_NOT_STICKY;
@@ -198,8 +195,6 @@ public final class CastService extends Service {
         lastRetry = System.currentTimeMillis();
         polling = true;
         main.postDelayed(monitor, 3000);
-        int sleepMin = intent.getIntExtra(EXTRA_SLEEP_MIN, 0);
-        if (sleepMin > 0) setSleep(sleepMin);
         shownStreaming = false;
         AppState.update("Connecting to " + AppState.speakerName + "… waiting for the Sonos or your network");
 
@@ -271,7 +266,9 @@ public final class CastService extends Service {
     private void startCapture() {
         int min = AudioRecord.getMinBufferSize(AppState.SAMPLE_RATE, android.media.AudioFormat.CHANNEL_IN_STEREO,
                 android.media.AudioFormat.ENCODING_PCM_16BIT);
-        final int bufBytes = Math.max(min * 4, AppState.SAMPLE_RATE * AppState.CHANNELS * 2); // >= 1 s, rides out short freezes
+        final int bufBytes = Math.max(min * 4, AppState.SAMPLE_RATE * AppState.CHANNELS * 2 * 4); // 4 s (was 1 s): rides out freezes without losing audio
+        DebugLog.i("capture ring " + (bufBytes * 1000L / (AppState.SAMPLE_RATE * AppState.CHANNELS * 2)) + " ms");
+        DebugLog.i("capture filter: " + (captureUid >= 0 ? "music app only (uid " + captureUid + "), media sound only" : "all apps"));
         recorder = Compat.createCaptureRecorder(projection, AppState.SAMPLE_RATE, bufBytes, captureUid);
         recorder.startRecording();
         capturing = true;
@@ -280,11 +277,29 @@ public final class CastService extends Service {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
             short[] buf = new short[chunk];
             long lastOk = System.currentTimeMillis();
+            // 1.3.12 diagnostic: is audio lost during a stall, or only delayed?
+            final long t0 = lastOk;
+            long capFrames = 0;
+            long lagPrev = 0;
+            long chkAt = 0, chkCap = 0, chkLagBefore = 0;
             while (capturing) {
                 int n = recorder.read(buf, 0, buf.length);
                 long now = System.currentTimeMillis();
                 if (n > 0) {
-                    if (now - lastOk > 150 && lastPeak > 300) { stalls++; DebugLog.i("capture stall " + (now - lastOk) + " ms, peak " + lastPeak); noteServer("Capture stalled " + (now - lastOk) + " ms"); }
+                    capFrames += n / AppState.CHANNELS;
+                    long lag = (now - t0) - capFrames * 1000L / AppState.SAMPLE_RATE;
+                    if (now - lastOk > 150 && lastPeak > 300) {
+                        stalls++;
+                        DebugLog.i("capture stall " + (now - lastOk) + " ms, peak " + lastPeak + ", lag " + lagPrev + " -> " + lag + " ms");
+                        noteServer("Capture stalled " + (now - lastOk) + " ms");
+                        chkAt = now + 1000; chkCap = capFrames; chkLagBefore = lagPrev;
+                    }
+                    if (chkAt > 0 && now >= chkAt) {
+                        DebugLog.i("after stall: got " + ((capFrames - chkCap) * 1000L / AppState.SAMPLE_RATE) + " ms of audio in "
+                                + (now - (chkAt - 1000)) + " ms, lag " + lag + " ms (before stall " + chkLagBefore + ")");
+                        chkAt = 0;
+                    }
+                    lagPrev = lag;
                     lastOk = now;
                 } else if (n < 0) readErrors++;
                 if (n <= 0) {
@@ -334,8 +349,6 @@ public final class CastService extends Service {
         stopVolumeSession();
         polling = false;
         main.removeCallbacks(monitor);
-        main.removeCallbacks(sleepTask);
-        AppState.sleepEndsAt = 0;
         final List<Member> ms = members;
         final boolean wasCasting = AppState.casting;
         members = new ArrayList<>();
@@ -427,8 +440,6 @@ public final class CastService extends Service {
                     .append("   level: ").append(lastPeak * 100 / 32768).append("%   stalls: ").append(stalls)
                     .append("   errors: ").append(readErrors);
             d.append("\nPhone: ").append(phoneMuted ? "silenced (Sonos only)" : (muteWanted ? "will silence when music plays" : "playing too"));
-            long left = AppState.sleepEndsAt - System.currentTimeMillis();
-            if (AppState.sleepEndsAt > 0 && left > 0) d.append("   Sleep in ").append((left + 59999) / 60000).append(" min");
             d.append('\n').append(srv.recentLog());
             AppState.detail = d.toString();
         } catch (Exception e) {
@@ -544,22 +555,6 @@ public final class CastService extends Service {
                 }
             }
         }
-    }
-
-    // ---------------- sleep timer ----------------
-
-    private final Runnable sleepTask = new Runnable() {
-        @Override public void run() { shutdown("Sleep timer ended"); }
-    };
-
-    private void setSleep(int minutes) {
-        main.removeCallbacks(sleepTask);
-        if (minutes <= 0) {
-            AppState.sleepEndsAt = 0;
-            return;
-        }
-        AppState.sleepEndsAt = System.currentTimeMillis() + minutes * 60000L;
-        main.postDelayed(sleepTask, minutes * 60000L);
     }
 
     // ---------------- phone volume buttons ----------------

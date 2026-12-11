@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.3.15
+- New main screen order: Look is now a button in the header, in front of the SonoCast title (tap to switch Graphite / Paper / Harbor). START CASTING, Sonos volume and the equalizer are at the top. Music app, speakers, options and support are below.
+- Removed "Stream mode: Radio". It made the Sonos restart the stream every few seconds. SonoCast always uses the Standard stream.
+- README: added a note that a short sound blip when some apps open (Reddit, for example) comes from Android, not from SonoCast.
+
+## 1.3.14 (test build)
+- Only your music app's music is streamed. Sounds from every other app, and the music app's own non-music sounds, are left out. The phone stays silenced as before.
+- The debug log now says which filter is in use ("capture filter").
+
+## 1.3.13 (test build)
+- After a gap the sound resumes after 0.2 s of audio (was 1.5 s), so each gap is as short as possible.
+- Keeps the 4 s capture buffer and the stall log lines.
+
+## 1.3.12 (test build)
+- After a gap the sound resumes with a 1.5 s cushion (was 0.5 s), so the usual 1-second stall is hidden.
+- The capture buffer is now 4 s (was 1 s), so a freeze does not lose audio.
+- The debug log now shows if audio during a stall was lost or only delayed ("capture ring", "lag", "after stall").
+
+## 1.3.11
+- Three looks to choose from (new LOOK card, near the bottom): Graphite (grey, black, white), Paper (warm light) and Harbor (deep blue). The neon look is gone.
+- Removed the sleep timer button and its code.
+
+## 1.3.10
+- Music app list now shows only music players first (apps with a media player service, plus known music apps). Other apps are hidden behind "Not listed? Show all other apps"
+
+## 1.3.9
+- After an audio stall the stream resumes after 0.5 s of audio instead of waiting for the whole Smoothness cushion (a 1 s stall used to cost about 3 s of silence)
+- Volume bar is back on
+
+## 1.3.8
+- Test build: on-screen volume bar turned off, to check whether it causes the audio stalls
+
 ## 1.3.7
 - Volume keys now show a small on-screen Sonos volume bar (Android hides its own bar when the helper takes the keys)
 - Volume keys guide step 2 now says Accessibility > Installed apps > SonoCast volume keys
