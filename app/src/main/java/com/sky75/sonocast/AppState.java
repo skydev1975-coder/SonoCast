@@ -13,7 +13,7 @@ public final class AppState {
 
     public interface Listener { void onStateChanged(); }
 
-    public static final String VERSION_NAME = "1.3.7";
+    public static final String VERSION_NAME = "1.3.15";
     public static final String REPO = "skydev1975-coder/SonoCast";
     public static final String GITHUB_URL = "https://github.com/skydev1975-coder";
     public static final String ISSUES_URL = "https://github.com/skydev1975-coder/SonoCast/issues/new";
@@ -33,7 +33,6 @@ public final class AppState {
     /** Volume of each selected speaker (same order as the selection); -1 = unknown. */
     public static volatile int[] volumes = new int[0];
     public static volatile String detail = "";
-    public static volatile long sleepEndsAt = 0;
 
     private static Listener listener;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());

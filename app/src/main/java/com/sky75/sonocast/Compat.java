@@ -56,10 +56,13 @@ final class Compat {
     static AudioRecord createCaptureRecorder(MediaProjection p, int sampleRate, int bufBytes, int onlyUid) {
         android.media.AudioPlaybackCaptureConfiguration.Builder cb =
                 new android.media.AudioPlaybackCaptureConfiguration.Builder(p)
-                        .addMatchingUsage(1)   // USAGE_MEDIA
-                        .addMatchingUsage(14)  // USAGE_GAME
-                        .addMatchingUsage(0);  // USAGE_UNKNOWN
-        if (onlyUid >= 0) cb.addMatchingUid(onlyUid); // hear just this one app
+                        .addMatchingUsage(1);  // USAGE_MEDIA
+        if (onlyUid >= 0) {
+            cb.addMatchingUid(onlyUid); // 1.3.14: just this one music app, music (media) sound only
+        } else {
+            cb.addMatchingUsage(14)  // USAGE_GAME
+              .addMatchingUsage(0);  // USAGE_UNKNOWN
+        }
         android.media.AudioPlaybackCaptureConfiguration config = cb.build();
         AudioFormat format = new AudioFormat.Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)

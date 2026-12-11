@@ -186,7 +186,8 @@ public final class WavStreamServer {
             long waitStart = System.currentTimeMillis();
             while (running && !client.closed && sent < remaining) {
                 if (buffering) {
-                    if (client.queued.get() >= prefill) {
+                    // 1.3.12: first fill waits for the full cushion; after a gap resume at ~1.5 s so the next 1 s capture stall is hidden
+                    if (client.queued.get() >= (first ? prefill : Math.min(prefill, 200 * bytesPerMs))) {
                         buffering = false;
                         first = false;
                     } else if (first && System.currentTimeMillis() - waitStart < bufferMs + 1500L) {

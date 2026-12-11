@@ -1,4 +1,6 @@
-# SonoCast HANDOFF (v1.3.7, versionCode 25)
+# SonoCast HANDOFF (v1.3.15, versionCode 33)
+
+Latest: 1.3.15 = new main-screen order (Look chip in header, cast + volume + EQ on top), Radio stream mode removed. Open issue: ~1 s audio blip when some apps open (Reddit); same happens with another Sonos streamer, so it is Android's capture, documented in README.
 
 Personal Android app (com.sky75.sonocast, repo skydev1975-coder/SonoCast). Captures phone audio
 (AudioPlaybackCapture + MediaProjection) and streams it to a Sonos Play:1 "Media Room" (192.168.1.214), with EQ.

@@ -12,6 +12,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
@@ -50,26 +51,53 @@ public final class MainActivity extends Activity implements AppState.Listener {
     private static final int REQ_PERMS = 1;
     private static final int REQ_PROJECTION = 2;
 
-    static final int BG = Color.parseColor("#0B0F14");
-    static final int CARD = Color.parseColor("#151C26");
-    static final int CYAN = Color.parseColor("#00E5FF");
-    static final int PINK = Color.parseColor("#FF2D95");
-    static final int TEXT = Color.parseColor("#E8F1F8");
-    static final int DIM = Color.parseColor("#7F8EA3");
+    // Skin colours (set by applySkin before the screen is built)
+    static int BG, CARD, CARD_LINE, BTN, BTN_LINE, CYAN, PINK, TEXT, DIM, TITLE, ON_CYAN, ON_PINK;
+    static int RADIUS_DP = 14;
+    static boolean LIGHT = false, SERIF = false;
+    private static final String[] SKIN_NAME = {"Graphite", "Paper", "Harbor"};
+    private static int pendingScroll = -1;
+
+    static void applySkin(int i) {
+        switch (i) {
+            case 1: // Paper: warm light
+                BG = Color.parseColor("#F3EEE5"); CARD = Color.parseColor("#FBF8F2"); CARD_LINE = Color.parseColor("#E2D9C9");
+                BTN = Color.parseColor("#EFE8DA"); BTN_LINE = Color.parseColor("#D8CDB9");
+                CYAN = Color.parseColor("#A9462A"); ON_CYAN = Color.parseColor("#FFFFFF");
+                PINK = Color.parseColor("#6B4A35"); ON_PINK = Color.parseColor("#FFFFFF");
+                TEXT = Color.parseColor("#2A2520"); DIM = Color.parseColor("#6F655A"); TITLE = Color.parseColor("#2A2520");
+                RADIUS_DP = 18; LIGHT = true; SERIF = true;
+                break;
+            case 2: // Harbor: deep blue
+                BG = Color.parseColor("#0F1B2D"); CARD = Color.parseColor("#182840"); CARD_LINE = Color.parseColor("#2A4466");
+                BTN = Color.parseColor("#1F3452"); BTN_LINE = Color.parseColor("#2A4466");
+                CYAN = Color.parseColor("#8FB4E3"); ON_CYAN = Color.parseColor("#0F1B2D");
+                PINK = Color.parseColor("#C9A36B"); ON_PINK = Color.parseColor("#0F1B2D");
+                TEXT = Color.parseColor("#E8EEF7"); DIM = Color.parseColor("#9DB0C9"); TITLE = Color.parseColor("#E8EEF7");
+                RADIUS_DP = 20; LIGHT = false; SERIF = false;
+                break;
+            default: // Graphite: grey, black, white
+                BG = Color.parseColor("#151516"); CARD = Color.parseColor("#222224"); CARD_LINE = Color.parseColor("#2E2E31");
+                BTN = Color.parseColor("#2A2A2D"); BTN_LINE = Color.parseColor("#3A3A3E");
+                CYAN = Color.parseColor("#F2F2F3"); ON_CYAN = Color.parseColor("#111113");
+                PINK = Color.parseColor("#B8B8BE"); ON_PINK = Color.parseColor("#111113");
+                TEXT = Color.parseColor("#ECECEE"); DIM = Color.parseColor("#A1A1A6"); TITLE = Color.parseColor("#FFFFFF");
+                RADIUS_DP = 16; LIGHT = false; SERIF = false;
+                break;
+        }
+    }
 
     private static final int[] BUF_MS = {300, 800, 1500, 2500};
     private static final String[] BUF_NAME = {"Low delay", "Balanced", "Smooth", "Extra smooth"};
-    private static final int[] SLEEP_MIN = {0, 15, 30, 60, 90, 120};
 
     private TextView qualityView;
     private TextView statusView;
     private TextView detailView;
     private TextView updateBanner;
     private Button castButton;
-    private Button modeButton;
     private Button bufferButton;
     private Button muteButton;
-    private Button sleepButton;
+    private ScrollView scrollView;
     private Button batteryButton;
     private Button keysButton;
     private Button captureButton;
@@ -96,8 +124,11 @@ public final class MainActivity extends Activity implements AppState.Listener {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (prefs().getInt("buf_v", 0) < 1) prefs().edit().putInt("buf", 2).putInt("buf_v", 1).apply();
+        applySkin(prefs().getInt("skin", 0));
+        getWindow().setBackgroundDrawable(new ColorDrawable(BG));
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
+        getWindow().getDecorView().setSystemUiVisibility(LIGHT ? (0x2000 | 0x10) : 0);
         AppState.loadEq(this);
         DebugLog.i("screen opened");
         if (!AppState.casting) AppState.restorePhoneVolume(this);
@@ -111,6 +142,11 @@ public final class MainActivity extends Activity implements AppState.Listener {
         fetchVolumes();
         autoCheckUpdate();
         handleIntent(getIntent());
+        if (pendingScroll >= 0) {
+            final int y = pendingScroll;
+            pendingScroll = -1;
+            scrollView.post(new Runnable() { @Override public void run() { scrollView.scrollTo(0, y); } });
+        }
     }
 
     @Override
@@ -161,22 +197,36 @@ public final class MainActivity extends Activity implements AppState.Listener {
 
     private View buildUi() {
         ScrollView scroll = new ScrollView(this);
+        scrollView = scroll;
         scroll.setBackgroundColor(BG);
         scroll.setFillViewport(true);
         LinearLayout root = vbox();
         root.setPadding(dp(18), dp(24), dp(18), dp(32));
         scroll.addView(root);
 
-        TextView title = text("SonoCast", 30, CYAN);
-        title.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
-        title.setShadowLayer(dp(10), 0, 0, CYAN);
-        root.addView(title);
+        LinearLayout head = hbox();
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        final int curSkin = prefs().getInt("skin", 0);
+        Button lookBtn = button("Look: " + SKIN_NAME[curSkin], false);
+        click(lookBtn, new Runnable() { @Override public void run() {
+            prefs().edit().putInt("skin", (curSkin + 1) % SKIN_NAME.length).apply();
+            pendingScroll = scrollView.getScrollY();
+            recreate();
+        } });
+        LinearLayout.LayoutParams lkp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lkp.rightMargin = dp(12);
+        head.addView(lookBtn, lkp);
+        TextView title = text("SonoCast", 30, TITLE);
+        title.setTypeface(SERIF ? Typeface.create("serif", Typeface.BOLD) : Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        head.addView(title);
+        root.addView(head);
         root.addView(text("Any app's audio → your Sonos", 14, DIM));
         qualityView = text("", 12, CYAN);
         qualityView.setPadding(0, dp(4), 0, 0);
         root.addView(qualityView);
 
-        updateBanner = text("", 14, BG);
+        updateBanner = text("", 14, ON_PINK);
         updateBanner.setBackground(round(PINK, PINK));
         updateBanner.setPadding(dp(14), dp(10), dp(14), dp(10));
         updateBanner.setVisibility(View.GONE);
@@ -194,34 +244,6 @@ public final class MainActivity extends Activity implements AppState.Listener {
         tipIcon.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { showVideoTip(); } });
         root.addView(tipIcon);
 
-        // Music app filter
-        LinearLayout mc = card(root, "MUSIC APP");
-        captureButton = button("", false);
-        click(captureButton, new Runnable() { @Override public void run() { chooseCaptureApp(); } });
-        mc.addView(captureButton, matchWrap());
-        mc.addView(text("Only this app's sound goes to the Sonos. Other apps stay on the phone.", 12, DIM));
-
-        // Speakers
-        LinearLayout sp = card(root, "SPEAKERS");
-        speakerList = vbox();
-        sp.addView(speakerList);
-        sp.addView(text("Tick more than one for party mode: they play together, in sync.", 12, DIM));
-        LinearLayout row = hbox();
-        ipInput = new EditText(this);
-        ipInput.setHint("Or type speaker IP, e.g. 192.168.1.40");
-        ipInput.setHintTextColor(DIM);
-        ipInput.setTextColor(TEXT);
-        ipInput.setSingleLine(true);
-        ipInput.setInputType(InputType.TYPE_CLASS_PHONE);
-        row.addView(ipInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button use = button("Add", false);
-        click(use, new Runnable() { @Override public void run() { useManualIp(); } });
-        row.addView(use);
-        sp.addView(row);
-        Button scanBtn = button("Scan network", false);
-        click(scanBtn, new Runnable() { @Override public void run() { scan(); } });
-        sp.addView(scanBtn, matchWrap());
-
         // Cast button
         castButton = button("START CASTING", true);
         castButton.setTextSize(18);
@@ -229,57 +251,6 @@ public final class MainActivity extends Activity implements AppState.Listener {
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64));
         clp.topMargin = dp(16);
         root.addView(castButton, clp);
-
-        // Options
-        modeButton = optionButton(root);
-        click(modeButton, new Runnable() { @Override public void run() {
-            int m = prefs().getInt("mode", 0) == 0 ? 1 : 0;
-            prefs().edit().putInt("mode", m).apply();
-            refreshOptions();
-            applyHint();
-        } });
-        bufferButton = optionButton(root);
-        click(bufferButton, new Runnable() { @Override public void run() {
-            int i = (prefs().getInt("buf", 2) + 1) % BUF_MS.length;
-            prefs().edit().putInt("buf", i).apply();
-            refreshOptions();
-            applyHint();
-        } });
-        muteButton = optionButton(root);
-        click(muteButton, new Runnable() { @Override public void run() {
-            keysButton.setText(SonoKeyService.connected
-                ? "Volume keys in any app: ON"
-                : "Volume keys in any app: tap to turn on\n(so the buttons change Sonos while another app is open)");
-        boolean broken = prefs().getBoolean("mute_broken", false);
-            boolean on = prefs().getBoolean("mute_phone", true);
-            if (broken) {
-                prefs().edit().putBoolean("mute_broken", false).putBoolean("mute_phone", true).apply();
-            } else {
-                prefs().edit().putBoolean("mute_phone", !on).apply();
-            }
-            refreshOptions();
-            applyHint();
-        } });
-        sleepButton = optionButton(root);
-        click(sleepButton, new Runnable() { @Override public void run() {
-            int i = (prefs().getInt("sleep", 0) + 1) % SLEEP_MIN.length;
-            prefs().edit().putInt("sleep", i).apply();
-            if (AppState.casting) {
-                startService(new Intent(MainActivity.this, CastService.class).setAction(CastService.ACTION_SLEEP)
-                        .putExtra(CastService.EXTRA_SLEEP_MIN, SLEEP_MIN[i]));
-            }
-            refreshOptions();
-        } });
-        batteryButton = optionButton(root);
-        click(batteryButton, new Runnable() { @Override public void run() { askBattery(); } });
-        keysButton = optionButton(root);
-        click(keysButton, new Runnable() { @Override public void run() { openKeySettings(); } });
-        refreshOptions();
-
-        detailView = text("", 11, DIM);
-        detailView.setTextIsSelectable(true);
-        detailView.setPadding(0, dp(8), 0, 0);
-        root.addView(detailView);
 
         // Volume
         LinearLayout vc = card(root, "SONOS VOLUME");
@@ -366,6 +337,68 @@ public final class MainActivity extends Activity implements AppState.Listener {
             eq.addView(bandBars[i], matchWrap());
         }
 
+        // Music app filter
+        LinearLayout mc = card(root, "MUSIC APP");
+        captureButton = button("", false);
+        click(captureButton, new Runnable() { @Override public void run() { chooseCaptureApp(); } });
+        mc.addView(captureButton, matchWrap());
+        mc.addView(text("Only this app's sound goes to the Sonos. Other apps stay on the phone.", 12, DIM));
+
+        // Speakers
+        LinearLayout sp = card(root, "SPEAKERS");
+        speakerList = vbox();
+        sp.addView(speakerList);
+        sp.addView(text("Tick more than one for party mode: they play together, in sync.", 12, DIM));
+        LinearLayout row = hbox();
+        ipInput = new EditText(this);
+        ipInput.setHint("Or type speaker IP, e.g. 192.168.1.40");
+        ipInput.setHintTextColor(DIM);
+        ipInput.setTextColor(TEXT);
+        ipInput.setSingleLine(true);
+        ipInput.setInputType(InputType.TYPE_CLASS_PHONE);
+        row.addView(ipInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button use = button("Add", false);
+        click(use, new Runnable() { @Override public void run() { useManualIp(); } });
+        row.addView(use);
+        sp.addView(row);
+        Button scanBtn = button("Scan network", false);
+        click(scanBtn, new Runnable() { @Override public void run() { scan(); } });
+        sp.addView(scanBtn, matchWrap());
+
+        // Options
+        bufferButton = optionButton(root);
+        click(bufferButton, new Runnable() { @Override public void run() {
+            int i = (prefs().getInt("buf", 2) + 1) % BUF_MS.length;
+            prefs().edit().putInt("buf", i).apply();
+            refreshOptions();
+            applyHint();
+        } });
+        muteButton = optionButton(root);
+        click(muteButton, new Runnable() { @Override public void run() {
+            keysButton.setText(SonoKeyService.connected
+                ? "Volume keys in any app: ON"
+                : "Volume keys in any app: tap to turn on\n(so the buttons change Sonos while another app is open)");
+        boolean broken = prefs().getBoolean("mute_broken", false);
+            boolean on = prefs().getBoolean("mute_phone", true);
+            if (broken) {
+                prefs().edit().putBoolean("mute_broken", false).putBoolean("mute_phone", true).apply();
+            } else {
+                prefs().edit().putBoolean("mute_phone", !on).apply();
+            }
+            refreshOptions();
+            applyHint();
+        } });
+        batteryButton = optionButton(root);
+        click(batteryButton, new Runnable() { @Override public void run() { askBattery(); } });
+        keysButton = optionButton(root);
+        click(keysButton, new Runnable() { @Override public void run() { openKeySettings(); } });
+        refreshOptions();
+
+        detailView = text("", 11, DIM);
+        detailView.setTextIsSelectable(true);
+        detailView.setPadding(0, dp(8), 0, 0);
+        root.addView(detailView);
+
         // About & support
         LinearLayout ab = card(root, "ABOUT & SUPPORT");
         ab.addView(text("SonoCast v" + AppState.VERSION_NAME + "  ·  made by skydev1975", 13, TEXT));
@@ -432,8 +465,6 @@ public final class MainActivity extends Activity implements AppState.Listener {
     }
 
     private void refreshOptions() {
-        modeButton.setText(prefs().getInt("mode", 0) == 0
-                ? "Stream mode: Standard  (tap to switch)" : "Stream mode: Radio  (tap to switch)");
         int i = prefs().getInt("buf", 2);
         if (i < 0 || i >= BUF_MS.length) i = 2;
         bufferButton.setText("Smoothness: " + BUF_NAME[i] + "  (tap to change)\nChoppy sound? Pick a higher level.");
@@ -447,9 +478,6 @@ public final class MainActivity extends Activity implements AppState.Listener {
         boolean on = prefs().getBoolean("mute_phone", true);
         muteButton.setText(broken ? "Silence phone: auto-disabled (this phone silences the share) — tap to retry"
                 : "Silence phone while casting: " + (on ? "ON" : "OFF") + "  (tap to switch)");
-        int s = prefs().getInt("sleep", 0);
-        if (s < 0 || s >= SLEEP_MIN.length) s = 0;
-        sleepButton.setText("Sleep timer: " + (SLEEP_MIN[s] == 0 ? "Off" : SLEEP_MIN[s] + " min") + "  (tap to change)");
     }
 
     private void openKeySettings() {
@@ -481,20 +509,29 @@ public final class MainActivity extends Activity implements AppState.Listener {
                 .show();
     }
 
-    private void chooseCaptureApp() {
+    private void chooseCaptureApp() { chooseCaptureApp(false); }
+
+    private void chooseCaptureApp(final boolean showOther) {
         if (AppState.casting) { toast("Stop casting to change this"); return; }
         toast("Loading apps…");
         new Thread(new Runnable() { @Override public void run() {
             final android.content.pm.PackageManager pm = getPackageManager();
             Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
             List<android.content.pm.ResolveInfo> apps = pm.queryIntentActivities(q, 0);
+            java.util.HashSet<String> players = new java.util.HashSet<>();
+            String[] acts = {"android.media.browse.MediaBrowserService", "androidx.media3.session.MediaSessionService", "androidx.media.MediaBrowserServiceCompat"};
+            for (String act : acts) {
+                try {
+                    for (android.content.pm.ResolveInfo si : pm.queryIntentServices(new Intent(act), 0)) players.add(si.serviceInfo.packageName);
+                } catch (Throwable ignored) { }
+            }
             java.util.TreeMap<String, String> music = new java.util.TreeMap<>();
             java.util.TreeMap<String, String> other = new java.util.TreeMap<>();
             for (android.content.pm.ResolveInfo ri : apps) {
                 String pkg = ri.activityInfo.packageName;
                 if (pkg.equals(getPackageName())) continue;
                 String key = ri.loadLabel(pm).toString() + "\u0000" + pkg;
-                if (Compat.isMusicApp(ri.activityInfo.applicationInfo)) music.put(key, pkg); else other.put(key, pkg);
+                if (players.contains(pkg) || Compat.isMusicApp(ri.activityInfo.applicationInfo)) music.put(key, pkg); else other.put(key, pkg);
             }
             final List<String> pkgs = new ArrayList<>();
             final List<String> labels = new ArrayList<>();
@@ -504,15 +541,21 @@ public final class MainActivity extends Activity implements AppState.Listener {
                 labels.add("\u266A  " + e.getKey().substring(0, e.getKey().indexOf('\u0000')));
                 pkgs.add(e.getValue());
             }
-            for (java.util.Map.Entry<String, String> e : other.entrySet()) {
-                labels.add(e.getKey().substring(0, e.getKey().indexOf('\u0000')));
-                pkgs.add(e.getValue());
+            if (showOther) {
+                for (java.util.Map.Entry<String, String> e : other.entrySet()) {
+                    labels.add(e.getKey().substring(0, e.getKey().indexOf('\u0000')));
+                    pkgs.add(e.getValue());
+                }
+            } else {
+                labels.add("Not listed? Show all other apps\u2026");
+                pkgs.add("*more*");
             }
             runOnUiThread(new Runnable() { @Override public void run() {
                 new AlertDialog.Builder(MainActivity.this)
                         .setTitle("Which app should play on the Sonos?")
                         .setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() {
                             @Override public void onClick(DialogInterface d, int which) {
+                                if ("*more*".equals(pkgs.get(which))) { chooseCaptureApp(true); return; }
                                 SharedPreferences.Editor ed = prefs().edit();
                                 if (pkgs.get(which) == null) ed.remove("cap_pkg").remove("cap_label");
                                 else ed.putString("cap_pkg", pkgs.get(which))
@@ -660,7 +703,7 @@ public final class MainActivity extends Activity implements AppState.Listener {
         statusView.setTextColor(AppState.casting ? CYAN : TEXT);
         castButton.setText(AppState.casting ? "STOP CASTING" : "START CASTING");
         styleButton(castButton, !AppState.casting);
-        if (AppState.casting) castButton.setBackground(round(PINK, PINK));
+        if (AppState.casting) { castButton.setBackground(round(PINK, PINK)); castButton.setTextColor(ON_PINK); }
         detailView.setText(AppState.casting ? AppState.detail : "");
         if (!draggingVolume) syncVolumeBars();
     }
@@ -895,7 +938,6 @@ public final class MainActivity extends Activity implements AppState.Listener {
             for (SonosDevice d : speakers) if (d.host.equals(sel.get(i)) && d.uuid != null) uuids[i] = d.uuid;
         }
         int buf = BUF_MS[Math.max(0, Math.min(BUF_MS.length - 1, prefs().getInt("buf", 2)))];
-        int sleep = SLEEP_MIN[Math.max(0, Math.min(SLEEP_MIN.length - 1, prefs().getInt("sleep", 0)))];
         Intent svc = new Intent(this, CastService.class)
                 .setAction(CastService.ACTION_START)
                 .putExtra(CastService.EXTRA_RESULT_CODE, resultCode)
@@ -903,9 +945,8 @@ public final class MainActivity extends Activity implements AppState.Listener {
                 .putExtra(CastService.EXTRA_HOSTS, hosts)
                 .putExtra(CastService.EXTRA_UUIDS, uuids)
                 .putExtra(CastService.EXTRA_NAMES, names)
-                .putExtra(CastService.EXTRA_MODE, prefs().getInt("mode", 0))
+                .putExtra(CastService.EXTRA_MODE, 0)
                 .putExtra(CastService.EXTRA_BUFFER, buf)
-                .putExtra(CastService.EXTRA_SLEEP_MIN, sleep)
                 .putExtra(CastService.EXTRA_UID, captureUid());
         Compat.startForegroundService(this, svc);
     }
@@ -990,7 +1031,7 @@ public final class MainActivity extends Activity implements AppState.Listener {
     private LinearLayout card(LinearLayout parent, String heading) {
         LinearLayout c = vbox();
         c.setPadding(dp(14), dp(12), dp(14), dp(14));
-        c.setBackground(round(CARD, Color.parseColor("#22303F")));
+        c.setBackground(round(CARD, CARD_LINE));
         TextView h = text(heading, 12, PINK);
         h.setTypeface(Typeface.DEFAULT_BOLD);
         h.setLetterSpacing(0.15f);
@@ -1005,7 +1046,7 @@ public final class MainActivity extends Activity implements AppState.Listener {
     private GradientDrawable round(int fill, int stroke) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
-        g.setCornerRadius(dp(14));
+        g.setCornerRadius(dp(RADIUS_DP));
         g.setStroke(dp(1), stroke);
         return g;
     }
@@ -1019,8 +1060,8 @@ public final class MainActivity extends Activity implements AppState.Listener {
     }
 
     private void styleButton(Button b, boolean primary) {
-        b.setTextColor(primary ? BG : TEXT);
-        b.setBackground(primary ? round(CYAN, CYAN) : round(Color.parseColor("#1E2834"), Color.parseColor("#2C3B4D")));
+        b.setTextColor(primary ? ON_CYAN : TEXT);
+        b.setBackground(primary ? round(CYAN, CYAN) : round(BTN, BTN_LINE));
         b.setPadding(dp(14), dp(8), dp(14), dp(8));
     }
 
