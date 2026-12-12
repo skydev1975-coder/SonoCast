@@ -8,17 +8,34 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+      - name: Restore signing key (if the secret is set)
+        env:
+          SONOCAST_KEYSTORE: ${{ secrets.SONOCAST_KEYSTORE }}
+        run: |
+          if [ -n "$SONOCAST_KEYSTORE" ]; then
+            echo "$SONOCAST_KEYSTORE" | base64 -d > app/sonocast.jks
+            echo "Signing with the personal SonoCast key."
+          else
+            echo "No SONOCAST_KEYSTORE secret: signing with a debug key (test build only)."
+          fi
       - name: Build
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
+      - name: Name the APK with its version
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk "out/SonoCast$V.apk"
+          ls -la out
       - uses: actions/upload-artifact@v4
         with:
           name: SonoCast-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: out/*.apk
+          if-no-files-found: error
