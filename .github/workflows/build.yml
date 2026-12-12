@@ -14,6 +14,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          # The old default list asks for 'tools', which Google no longer offers.
+          packages: 'platform-tools'
       - name: Restore signing key (if the secret is set)
         env:
           SONOCAST_KEYSTORE: ${{ secrets.SONOCAST_KEYSTORE }}
