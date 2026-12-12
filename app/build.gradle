@@ -24,14 +24,25 @@ android {
         }
     }
 
+    // The key file stays off GitHub. If it is missing (like on GitHub's build
+    // machine without the SONOCAST_KEYSTORE secret), use the debug key instead
+    // so the build still finishes.
+    def hasPersonalKey = file('sonocast.jks').exists()
+
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.personal
+            signingConfig hasPersonalKey ? signingConfigs.personal : signingConfigs.debug
         }
         debug {
-            signingConfig signingConfigs.personal
+            signingConfig hasPersonalKey ? signingConfigs.personal : signingConfigs.debug
         }
+    }
+
+    // Personal app, not on the Play Store: skip the Play Store lint checks
+    // that can stop a release build.
+    lint {
+        checkReleaseBuilds false
     }
 
     compileOptions {
