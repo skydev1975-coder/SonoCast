@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.20
+- If the scan finds no Sonos while a VPN is on, the app now says so: "VPN is on, it can hide the Sonos". The scan result is also written to the log. Nothing else changed.
+
+## 1.3.19
+- Better log for tracking down audio glitches. Nothing about the sound itself changed, and there are no new permissions.
+- New "Heard it" button in the casting notification: tap it when you hear a glitch and the log notes that exact moment.
+- The log now also records Wi-Fi signal and speed, battery saver, heat, battery, and which phone sounds start or stop around each swap or stall.
+
+## 1.3.18
+- Music app and Speakers now sit right above START CASTING, so you pick them before you start. Volume, equalizer and the other options stay below.
+- Fixed: the small "♪ app → speaker" line inside the START CASTING button was hidden behind the button. It shows now.
+
+## 1.3.17
+- The START CASTING button now shows what will cast, in a small line inside it: "♪ SimpMusic → Media Room". Look only; nothing else changed.
+
+## 1.3.16
+- Fewer sensitive permissions, to stay clean in security scans: removed "ignore battery optimizations" (the Battery button now opens the system battery screen instead) and turned off app backup.
+
 ## 1.3.15
 - New main screen order: Look is now a button in the header, in front of the SonoCast title (tap to switch Graphite / Paper / Harbor). START CASTING, Sonos volume and the equalizer are at the top. Music app, speakers, options and support are below.
 - Removed "Stream mode: Radio". It made the Sonos restart the stream every few seconds. SonoCast always uses the Standard stream.

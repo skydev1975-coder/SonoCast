@@ -6,6 +6,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.drawable.Icon;
 import android.media.AudioManager;
 import android.media.AudioRecord;
@@ -14,6 +15,7 @@ import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.IBinder;
@@ -43,6 +45,7 @@ public final class CastService extends Service {
     public static final String ACTION_VOL_DOWN = "com.sky75.sonocast.VOL_DOWN";
     public static final String ACTION_SET_VOL = "com.sky75.sonocast.SET_VOL";
     public static final String ACTION_RECONNECT = "com.sky75.sonocast.RECONNECT";
+    public static final String ACTION_MARK = "com.sky75.sonocast.MARK";
 
     public static final String EXTRA_RESULT_CODE = "result_code";
     public static final String EXTRA_DATA = "data";
@@ -95,6 +98,11 @@ public final class CastService extends Service {
     private volatile int lastPeak;
     private volatile int stalls;
     private volatile int readErrors;
+    // 1.3.19 diagnostics (log only)
+    private volatile long lastPlayersAt;
+    private volatile String lastPlayersTxt = "";
+    private volatile long lastStallAt;
+    private int tickN;
     private long lastRetry;
     private volatile boolean polling;
     private volatile String transport = "?";
@@ -131,6 +139,7 @@ public final class CastService extends Service {
             case ACTION_VOL_DOWN: changeVolume(-KEY_STEP); break;
             case ACTION_SET_VOL: setVolume(intent.getIntExtra(EXTRA_INDEX, -1), intent.getIntExtra(EXTRA_VOLUME, -1)); break;
             case ACTION_RECONNECT: connectSpeaker(); break;
+            case ACTION_MARK: markHeard(); break;
             default: break;
         }
         return START_NOT_STICKY;
@@ -188,7 +197,7 @@ public final class CastService extends Service {
         }
 
         acquireLocks();
-        try { playbackWatch = Compat.startPlaybackWatch(this, main, new Compat.Sink() { @Override public void log(String line) { DebugLog.i(line); reclaimSoon(); } }); } catch (Throwable t) { DebugLog.i("playback watch unavailable: " + t); }
+        try { playbackWatch = Compat.startPlaybackWatch(this, main, new Compat.Sink() { @Override public void log(String line) { if (line.startsWith("phone audio players")) { line = nameApps(line); lastPlayersAt = System.currentTimeMillis(); lastPlayersTxt = line; } DebugLog.i(line); reclaimSoon(); } }); } catch (Throwable t) { DebugLog.i("playback watch unavailable: " + t); }
         AppState.casting = true;
         live = this;
         startVolumeSession();
@@ -292,6 +301,8 @@ public final class CastService extends Service {
                         stalls++;
                         DebugLog.i("capture stall " + (now - lastOk) + " ms, peak " + lastPeak + ", lag " + lagPrev + " -> " + lag + " ms");
                         noteServer("Capture stalled " + (now - lastOk) + " ms");
+                        lastStallAt = now;
+                        logCtxAsync("stall " + (now - lastOk) + " ms");
                         chkAt = now + 1000; chkCap = capFrames; chkLagBefore = lagPrev;
                     }
                     if (chkAt > 0 && now >= chkAt) {
@@ -420,7 +431,7 @@ public final class CastService extends Service {
             long took = System.currentTimeMillis() - t0;
             if (took > 1500) DebugLog.i("slow Sonos reply: transport check took " + took + " ms");
             if (!polling || !AppState.casting || url == null) return; // stopped while we were asking
-            if (!transport.equals(prev)) DebugLog.i("Sonos transport " + prev + " -> " + transport);
+            if (!transport.equals(prev)) { DebugLog.i("Sonos transport " + prev + " -> " + transport); logCtx("transport change"); }
             if (!transport.equals("PLAYING") && !transport.equals("TRANSITIONING")
                     && System.currentTimeMillis() - lastRetry > 6000) {
                 lastRetry = System.currentTimeMillis();
@@ -432,6 +443,7 @@ public final class CastService extends Service {
             DebugLog.i("tick transport=" + transport + " clients=" + srv.clientCount() + " underruns=" + srv.underruns
                     + " level=" + (lastPeak * 100 / 32768) + "% stalls=" + stalls + " errs=" + readErrors
                     + " phoneMuted=" + phoneMuted + " vols=" + java.util.Arrays.toString(AppState.volumes));
+            if (++tickN % 20 == 1) logCtx("every minute");
             StringBuilder d = new StringBuilder();
             d.append("Sonos: ").append(transport).append("   connections: ").append(srv.clientCount())
                     .append("   buffer: ").append(bufferMs).append(" ms   dropouts: ").append(srv.underruns)
@@ -444,6 +456,7 @@ public final class CastService extends Service {
             AppState.detail = d.toString();
         } catch (Exception e) {
             DebugLog.i("poll failed: " + e);
+            logCtx("poll failed");
             AppState.detail = "Sonos check failed: " + e.getMessage() + "\n" + srv.recentLog();
         }
         refreshStatus();
@@ -704,6 +717,79 @@ public final class CastService extends Service {
         wifiLock2 = null;
     }
 
+    // ---------------- 1.3.19 diagnostics (log only, no effect on audio) ----------------
+
+    /** Turns "@uid=10234" in a player line into the app's package name (log only). */
+    private String nameApps(String line) {
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("@uid=(\\d+)").matcher(line);
+            StringBuffer out = new StringBuffer();
+            while (m.find()) {
+                String[] pk = getPackageManager().getPackagesForUid(Integer.parseInt(m.group(1)));
+                m.appendReplacement(out, "@" + (pk != null && pk.length > 0 ? pk[0] : m.group(1)));
+            }
+            m.appendTail(out);
+            return out.toString();
+        } catch (Throwable t) { return line; }
+    }
+
+    /** One line about the phone's state: Wi-Fi, screen, power saving, heat, battery. */
+    private String ctx() {
+        StringBuilder sb = new StringBuilder();
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            WifiInfo wi = wm.getConnectionInfo();
+            sb.append("wifi ").append(wi.getRssi()).append(" dBm, ").append(wi.getLinkSpeed()).append(" Mbps, ")
+                    .append(wi.getFrequency()).append(" MHz");
+        } catch (Throwable t) { sb.append("wifi n/a"); }
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            sb.append(" | screen ").append(pm.isInteractive() ? "on" : "off")
+                    .append(", battery saver ").append(pm.isPowerSaveMode() ? "ON" : "off")
+                    .append(", doze ").append(pm.isDeviceIdleMode() ? "yes" : "no");
+            try {
+                Object th = PowerManager.class.getMethod("getCurrentThermalStatus").invoke(pm);
+                String[] names = {"none", "light", "moderate", "severe", "critical", "emergency", "shutdown"};
+                int ti = ((Integer) th).intValue();
+                sb.append(", heat ").append(ti >= 0 && ti < names.length ? names[ti] : String.valueOf(ti));
+            } catch (Throwable t) { sb.append(", heat n/a"); }
+        } catch (Throwable t) { sb.append(" | power n/a"); }
+        try {
+            Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (b != null) {
+                sb.append(" | battery ").append(b.getIntExtra("level", -1)).append("% ")
+                        .append(b.getIntExtra("temperature", 0) / 10.0).append("C")
+                        .append(b.getIntExtra("plugged", 0) != 0 ? " charging" : "");
+            }
+        } catch (Throwable t) { /* ignore */ }
+        return sb.toString();
+    }
+
+    private void logCtx(String why) {
+        long now = System.currentTimeMillis();
+        String sw = lastPlayersAt == 0 ? "no player change yet" : "last player change " + (now - lastPlayersAt) / 1000.0 + " s ago";
+        DebugLog.i("ctx[" + why + "] " + ctx() + " | " + sw);
+    }
+
+    /** Same, but off the audio capture thread, and not queued behind a slow Sonos check. */
+    private void logCtxAsync(final String why) {
+        try {
+            Thread t = new Thread(new Runnable() { @Override public void run() { logCtx(why); } }, "SonoCast-ctx");
+            t.setDaemon(true);
+            t.start();
+        } catch (Throwable ignored) { }
+    }
+
+    /** The "Heard it" button in the notification: stamps this moment in the log. */
+    private void markHeard() {
+        long now = System.currentTimeMillis();
+        DebugLog.i("=== HEARD IT === last stall " + (lastStallAt == 0 ? "none" : (now - lastStallAt) / 1000.0 + " s ago")
+                + " | last players: " + (lastPlayersAt == 0 ? "none" : (now - lastPlayersAt) / 1000.0 + " s ago " + lastPlayersTxt)
+                + " | level " + (lastPeak * 100 / 32768) + "% | transport " + transport);
+        logCtxAsync("heard it");
+        android.widget.Toast.makeText(this, "Marked in the log", android.widget.Toast.LENGTH_SHORT).show();
+    }
+
     // ---------------- notification ("tray icon") ----------------
 
     private void refreshNotification() {
@@ -747,6 +833,8 @@ public final class CastService extends Service {
                         Icon.createWithResource(this, R.drawable.ic_refresh), "Reconnect", servicePi(ACTION_RECONNECT, 3)).build())
                 .addAction(new Notification.Action.Builder(
                         Icon.createWithResource(this, R.drawable.ic_stop), "Stop", servicePi(ACTION_STOP, 4)).build())
+                .addAction(new Notification.Action.Builder(
+                        Icon.createWithResource(this, R.drawable.ic_mark), "Heard it", servicePi(ACTION_MARK, 5)).build())
                 .setStyle(mediaStyle());
         return b.build();
     }

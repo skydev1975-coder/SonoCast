@@ -117,12 +117,28 @@ final class Compat {
                     AudioAttributes a = p.getAudioAttributes();
                     if (sb.length() > 0) sb.append(',');
                     sb.append(a == null ? "?" : String.valueOf(a.getUsage()));
+                    sb.append(playerInfo(c, p));
                 }
                 sink.log("phone audio players: " + cfgs.size() + " usages=[" + sb + "]");
             }
         };
         am.registerAudioPlaybackCallback(cb, h);
         return cb;
+    }
+
+    /** 1.3.19: player state and app, when Android shows them to us (it may hide them). Log only. */
+    static String playerInfo(Context c, AudioPlaybackConfiguration p) {
+        String out = "";
+        try {
+            int st = ((Integer) AudioPlaybackConfiguration.class.getMethod("getPlayerState").invoke(p)).intValue();
+            String[] names = {"released", "idle", "started", "paused", "stopped"};
+            out += ":" + (st >= 0 && st < names.length ? names[st] : "state" + st);
+        } catch (Throwable t) { out += ":?"; }
+        try {
+            int uid = ((Integer) AudioPlaybackConfiguration.class.getMethod("getClientUid").invoke(p)).intValue();
+            if (uid > 0) out += "@uid=" + uid;
+        } catch (Throwable t) { /* hidden by Android */ }
+        return out;
     }
 
     static void stopPlaybackWatch(Context c, Object cb) {

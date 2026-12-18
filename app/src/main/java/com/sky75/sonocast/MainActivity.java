@@ -95,6 +95,7 @@ public final class MainActivity extends Activity implements AppState.Listener {
     private TextView detailView;
     private TextView updateBanner;
     private Button castButton;
+    private TextView castSub;
     private Button bufferButton;
     private Button muteButton;
     private ScrollView scrollView;
@@ -244,13 +245,57 @@ public final class MainActivity extends Activity implements AppState.Listener {
         tipIcon.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { showVideoTip(); } });
         root.addView(tipIcon);
 
+        // Music app filter
+        LinearLayout mc = card(root, "MUSIC APP");
+        captureButton = button("", false);
+        click(captureButton, new Runnable() { @Override public void run() { chooseCaptureApp(); } });
+        mc.addView(captureButton, matchWrap());
+        mc.addView(text("Only this app's sound goes to the Sonos. Other apps stay on the phone.", 12, DIM));
+
+        // Speakers
+        LinearLayout sp = card(root, "SPEAKERS");
+        speakerList = vbox();
+        sp.addView(speakerList);
+        sp.addView(text("Tick more than one for party mode: they play together, in sync.", 12, DIM));
+        LinearLayout row = hbox();
+        ipInput = new EditText(this);
+        ipInput.setHint("Or type speaker IP, e.g. 192.168.1.40");
+        ipInput.setHintTextColor(DIM);
+        ipInput.setTextColor(TEXT);
+        ipInput.setSingleLine(true);
+        ipInput.setInputType(InputType.TYPE_CLASS_PHONE);
+        row.addView(ipInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button use = button("Add", false);
+        click(use, new Runnable() { @Override public void run() { useManualIp(); } });
+        row.addView(use);
+        sp.addView(row);
+        Button scanBtn = button("Scan network", false);
+        click(scanBtn, new Runnable() { @Override public void run() { scan(); } });
+        sp.addView(scanBtn, matchWrap());
+
         // Cast button
         castButton = button("START CASTING", true);
         castButton.setTextSize(18);
         click(castButton, new Runnable() { @Override public void run() { onCastClicked(); } });
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64));
+        android.widget.FrameLayout castWrap = new android.widget.FrameLayout(this);
+        castWrap.addView(castButton, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        castSub = new TextView(this);
+        castSub.setTextSize(12);
+        castSub.setElevation(dp(16));
+        castSub.setSingleLine(true);
+        castSub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        castSub.setGravity(android.view.Gravity.CENTER);
+        castSub.setPadding(dp(14), 0, dp(14), 0);
+        android.widget.FrameLayout.LayoutParams slp2 = new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.BOTTOM);
+        slp2.bottomMargin = dp(10);
+        castWrap.addView(castSub, slp2);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(78));
         clp.topMargin = dp(16);
-        root.addView(castButton, clp);
+        root.addView(castWrap, clp);
+        updateCastSub();
 
         // Volume
         LinearLayout vc = card(root, "SONOS VOLUME");
@@ -336,34 +381,6 @@ public final class MainActivity extends Activity implements AppState.Listener {
             });
             eq.addView(bandBars[i], matchWrap());
         }
-
-        // Music app filter
-        LinearLayout mc = card(root, "MUSIC APP");
-        captureButton = button("", false);
-        click(captureButton, new Runnable() { @Override public void run() { chooseCaptureApp(); } });
-        mc.addView(captureButton, matchWrap());
-        mc.addView(text("Only this app's sound goes to the Sonos. Other apps stay on the phone.", 12, DIM));
-
-        // Speakers
-        LinearLayout sp = card(root, "SPEAKERS");
-        speakerList = vbox();
-        sp.addView(speakerList);
-        sp.addView(text("Tick more than one for party mode: they play together, in sync.", 12, DIM));
-        LinearLayout row = hbox();
-        ipInput = new EditText(this);
-        ipInput.setHint("Or type speaker IP, e.g. 192.168.1.40");
-        ipInput.setHintTextColor(DIM);
-        ipInput.setTextColor(TEXT);
-        ipInput.setSingleLine(true);
-        ipInput.setInputType(InputType.TYPE_CLASS_PHONE);
-        row.addView(ipInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button use = button("Add", false);
-        click(use, new Runnable() { @Override public void run() { useManualIp(); } });
-        row.addView(use);
-        sp.addView(row);
-        Button scanBtn = button("Scan network", false);
-        click(scanBtn, new Runnable() { @Override public void run() { scan(); } });
-        sp.addView(scanBtn, matchWrap());
 
         // Options
         bufferButton = optionButton(root);
@@ -471,6 +488,7 @@ public final class MainActivity extends Activity implements AppState.Listener {
         String capLabel = prefs().getString("cap_label", null);
         captureButton.setText(capLabel == null
                 ? "All apps  (tap to pick your music app)" : "\u266A  " + capLabel + "  (tap to change)");
+        updateCastSub();
         PowerManager pmx = (PowerManager) getSystemService(Context.POWER_SERVICE);
         batteryButton.setText(pmx.isIgnoringBatteryOptimizations(getPackageName())
                 ? "Background running: allowed" : "Background running: tap to allow (keeps sound steady)");
@@ -591,6 +609,20 @@ public final class MainActivity extends Activity implements AppState.Listener {
         catch (Exception e) { return -1; }
     }
 
+    /** Visual only: a small line inside the cast button showing the music app and speaker(s). */
+    private void updateCastSub() {
+        if (castSub == null || castButton == null) return;
+        String app = prefs().getString("cap_label", null);
+        StringBuilder sp = new StringBuilder();
+        for (int i = 0; i < sel.size(); i++) {
+            if (i > 0) sp.append(", ");
+            sp.append(speakerName(sel.get(i)));
+        }
+        castSub.setText("\u266A  " + (app == null ? "All apps" : app) + "  \u2192  " + (sp.length() == 0 ? "no speaker" : sp.toString()));
+        castSub.setTextColor(AppState.casting ? ON_PINK : ON_CYAN);
+        castButton.setPadding(dp(14), dp(6), dp(14), dp(26));
+    }
+
     private void applyHint() {
         if (AppState.casting) toast("Stop and start casting to apply");
     }
@@ -628,6 +660,7 @@ public final class MainActivity extends Activity implements AppState.Listener {
         speakerList.removeAllViews();
         if (speakers.isEmpty()) {
             speakerList.addView(text("No speakers found yet", 14, DIM));
+            updateCastSub();
             return;
         }
         for (final SonosDevice d : speakers) {
@@ -641,6 +674,7 @@ public final class MainActivity extends Activity implements AppState.Listener {
             lp.bottomMargin = dp(6);
             speakerList.addView(b, lp);
         }
+        updateCastSub();
     }
 
     private void renderVolume() {
@@ -704,6 +738,7 @@ public final class MainActivity extends Activity implements AppState.Listener {
         castButton.setText(AppState.casting ? "STOP CASTING" : "START CASTING");
         styleButton(castButton, !AppState.casting);
         if (AppState.casting) { castButton.setBackground(round(PINK, PINK)); castButton.setTextColor(ON_PINK); }
+        updateCastSub();
         detailView.setText(AppState.casting ? AppState.detail : "");
         if (!draggingVolume) syncVolumeBars();
     }
@@ -765,6 +800,18 @@ public final class MainActivity extends Activity implements AppState.Listener {
         saveDevice(d);
     }
 
+    /** True when a VPN is active on the phone (it can hide the Sonos from the scan). */
+    private boolean vpnOn() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            for (android.net.Network n : cm.getAllNetworks()) {
+                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) return true;
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
     private void scan() {
         if (!AppState.casting) AppState.update("Scanning for Sonos…");
         new Thread(new Runnable() { @Override public void run() {
@@ -786,9 +833,11 @@ public final class MainActivity extends Activity implements AppState.Listener {
                 if (sel.isEmpty() && result.size() == 1) toggle(result.get(0));
                 renderSpeakers();
                 renderVolume();
+                boolean vpn = vpnOn();
+                DebugLog.i("scan: found " + result.size() + ", vpn " + (vpn ? "on" : "off"));
                 if (!AppState.casting) {
                     AppState.update(result.isEmpty()
-                            ? "No Sonos found — check Wi-Fi or type the IP"
+                            ? (vpn ? "No Sonos found — VPN is on, it can hide the Sonos" : "No Sonos found — check Wi-Fi or type the IP")
                             : "Found " + result.size() + " speaker" + (result.size() == 1 ? "" : "s"));
                 }
             } });
@@ -907,9 +956,9 @@ public final class MainActivity extends Activity implements AppState.Listener {
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (pm.isIgnoringBatteryOptimizations(getPackageName())) { toast("Already allowed"); return; }
         try {
-            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+            startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
         } catch (Exception e) {
-            try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception ignored) { }
+            try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
         }
     }
 
