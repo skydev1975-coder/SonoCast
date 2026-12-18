@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.21
+- Fixed: the "Volume keys in any app" button was blank until another button was tapped. It now always shows ON or "tap to turn on".
+- Active options (Silence phone, Background running, Volume keys) are now highlighted so they no longer all look grey.
+
 ## 1.3.20
 - If the scan finds no Sonos while a VPN is on, the app now says so: "VPN is on, it can hide the Sonos". The scan result is also written to the log. Nothing else changed.
 

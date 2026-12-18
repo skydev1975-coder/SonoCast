@@ -392,10 +392,7 @@ public final class MainActivity extends Activity implements AppState.Listener {
         } });
         muteButton = optionButton(root);
         click(muteButton, new Runnable() { @Override public void run() {
-            keysButton.setText(SonoKeyService.connected
-                ? "Volume keys in any app: ON"
-                : "Volume keys in any app: tap to turn on\n(so the buttons change Sonos while another app is open)");
-        boolean broken = prefs().getBoolean("mute_broken", false);
+            boolean broken = prefs().getBoolean("mute_broken", false);
             boolean on = prefs().getBoolean("mute_phone", true);
             if (broken) {
                 prefs().edit().putBoolean("mute_broken", false).putBoolean("mute_phone", true).apply();
@@ -490,12 +487,20 @@ public final class MainActivity extends Activity implements AppState.Listener {
                 ? "All apps  (tap to pick your music app)" : "\u266A  " + capLabel + "  (tap to change)");
         updateCastSub();
         PowerManager pmx = (PowerManager) getSystemService(Context.POWER_SERVICE);
-        batteryButton.setText(pmx.isIgnoringBatteryOptimizations(getPackageName())
+        boolean bgOk = pmx.isIgnoringBatteryOptimizations(getPackageName());
+        batteryButton.setText(bgOk
                 ? "Background running: allowed" : "Background running: tap to allow (keeps sound steady)");
+        batteryButton.setTextColor(bgOk ? CYAN : TEXT);
         boolean broken = prefs().getBoolean("mute_broken", false);
         boolean on = prefs().getBoolean("mute_phone", true);
-        muteButton.setText(broken ? "Silence phone: auto-disabled (this phone silences the share) — tap to retry"
+        muteButton.setText(broken ? "Silence phone: auto-disabled (this phone silences the share) \u2014 tap to retry"
                 : "Silence phone while casting: " + (on ? "ON" : "OFF") + "  (tap to switch)");
+        muteButton.setTextColor(on && !broken ? CYAN : TEXT);
+        boolean keysOn = SonoKeyService.connected;
+        keysButton.setText(keysOn
+                ? "Volume keys in any app: ON"
+                : "Volume keys in any app: tap to turn on\n(so the buttons change Sonos while another app is open)");
+        keysButton.setTextColor(keysOn ? CYAN : TEXT);
     }
 
     private void openKeySettings() {
