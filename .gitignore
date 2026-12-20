@@ -4,3 +4,6 @@ build/
 .gradle/
 local.properties
 *.apk
+
+# Latest release APK (signed with the personal key)
+!downloads/*.apk
