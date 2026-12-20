@@ -13,7 +13,7 @@ Phone: Samsung SM-S911U, Android 17 (API 37). Goals: free forever, no license/ad
 
 ## Build (no Google SDK)
 - tools/build_apk.sh uses aapt2, javac --release 8 against android-23.jar, dalvik-exchange, zipalign, apksigner.
-- It expects the project at /home/claude/SonoCast and stubs at /home/claude/stubs2 (copy tools/stubs2 there, or edit the paths).
+- Run it from anywhere: it finds the project from its own location and uses the stubs in tools/stubs2.
 - Run with env VNAME and VCODE. Output: apkbuild/SonoCast.apk. Copy it to SonoCast<version>.apk, then verify:
   aapt2 dump badging <apk> and apksigner verify <apk>.
 - Signing key: app/sonocast.jks (pass "sonocast", alias sonocast). The SAME key is needed or the phone refuses to update in place.

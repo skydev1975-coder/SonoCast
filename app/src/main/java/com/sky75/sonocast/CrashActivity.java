@@ -40,7 +40,7 @@ public final class CrashActivity extends Activity {
         head.setTextColor(Color.parseColor("#FF2D95"));
         box.addView(head);
         TextView hint = new TextView(this);
-        hint.setText("Take a screenshot of this screen and send it to Claude.");
+        hint.setText("Take a screenshot of this screen and send it to the developer.");
         hint.setTextColor(Color.parseColor("#7F8EA3"));
         box.addView(hint);
         TextView body = new TextView(this);
