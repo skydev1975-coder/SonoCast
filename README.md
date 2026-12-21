@@ -1,6 +1,6 @@
 # SonoCast
 
-**[⬇ Download SonoCast 1.3.22 (APK)](https://github.com/skydev1975-coder/SonoCast/raw/main/downloads/SonoCast1.3.22.apk)**  ·  [Website](https://antiripple.github.io/apps/sonocast.html)  ·  [What's new](CHANGELOG.md)
+**[⬇ Download SonoCast 1.3.22 (APK)](https://github.com/skydev1975-coder/SonoCast/releases/download/v1.3.22/SonoCast1.3.22.apk)**  ·  [Release notes](https://github.com/skydev1975-coder/SonoCast/releases/latest)  ·  [Website](https://antiripple.github.io/apps/sonocast.html)
 
 Sends **any** app's audio on your Android phone (SimpMusic, Spotify, YouTube, games…) to a Sonos Play:1 (or any Sonos) on your Wi-Fi, with a 5-band EQ + preamp.
 

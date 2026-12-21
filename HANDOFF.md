@@ -41,4 +41,4 @@ Phone: Samsung SM-S911U, Android 17 (API 37). Goals: free forever, no license/ad
 - Maximize/minimize bug reported earlier, unconfirmed.
 - Idea: Windows port "Sono_Win" (WASAPI loopback, Python script, click-button GUI, themed icon, tray icon with right-click menu, no .exe).
 - iOS is not feasible (dropped).
-- Every release: update the Download line at the top of README.md (version and file name) and replace the APK in downloads/.
+- Every release: the user creates the GitHub Release (tag vX.Y.Z, APK attached); then update the Download line at the top of README.md and the SonoCast page on antiripple.github.io to that release APK link.
