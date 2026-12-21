@@ -1,6 +1,6 @@
-# SonoCast HANDOFF (v1.3.21, versionCode 39)
+# SonoCast HANDOFF (v1.3.22, versionCode 40)
 
-Latest: 1.3.21 = Volume keys button text fixed, ON options highlighted; 1.3.20 = VPN hint when the scan finds no Sonos; 1.3.19 = log diagnostics + "Heard it" notification button (no sound changes); 1.3.18 = Music app + Speakers above START CASTING; 1.3.16 = fewer sensitive permissions. Before that, 1.3.15 = new main-screen order (Look chip in header, cast + volume + EQ on top), Radio stream mode removed. Open issue: ~1 s audio blip when some apps open (Reddit); same happens with another Sonos streamer, so it is Android's capture, documented in README.
+Latest: 1.3.22 = Heard it in the visible notification buttons; 1.3.21 = Volume keys button text fixed, ON options highlighted; 1.3.20 = VPN hint when the scan finds no Sonos; 1.3.19 = log diagnostics + "Heard it" notification button (no sound changes); 1.3.18 = Music app + Speakers above START CASTING; 1.3.16 = fewer sensitive permissions. Before that, 1.3.15 = new main-screen order (Look chip in header, cast + volume + EQ on top), Radio stream mode removed. Open issue: ~1 s audio blip when some apps open (Reddit); same happens with another Sonos streamer, so it is Android's capture, documented in README.
 
 Personal Android app (com.sky75.sonocast, repo skydev1975-coder/SonoCast). Captures phone audio
 (AudioPlaybackCapture + MediaProjection) and streams it to a Sonos Play:1 "Media Room" (192.168.1.214), with EQ.

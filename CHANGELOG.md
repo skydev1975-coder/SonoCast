@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.22
+- The "Heard it" button is now one of the three visible notification buttons (Vol −, Vol +, Heard it). Stop and Reconnect moved to the expanded notification.
+- Crash screen now says "send it to the developer".
+
 ## 1.3.21
 - Fixed: the "Volume keys in any app" button was blank until another button was tapped. It now always shows ON or "tap to turn on".
 - Active options (Silence phone, Background running, Volume keys) are now highlighted so they no longer all look grey.

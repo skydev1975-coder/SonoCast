@@ -804,7 +804,7 @@ public final class CastService extends Service {
     }
 
     private Notification.MediaStyle mediaStyle() {
-        Notification.MediaStyle st = new Notification.MediaStyle().setShowActionsInCompactView(0, 1, 3);
+        Notification.MediaStyle st = new Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2);
         if (session != null) st.setMediaSession(session.getSessionToken());
         return st;
     }
@@ -830,11 +830,11 @@ public final class CastService extends Service {
                 .addAction(new Notification.Action.Builder(
                         Icon.createWithResource(this, R.drawable.ic_vol_up), "Vol +", servicePi(ACTION_VOL_UP, 2)).build())
                 .addAction(new Notification.Action.Builder(
-                        Icon.createWithResource(this, R.drawable.ic_refresh), "Reconnect", servicePi(ACTION_RECONNECT, 3)).build())
+                        Icon.createWithResource(this, R.drawable.ic_mark), "Heard it", servicePi(ACTION_MARK, 5)).build())
                 .addAction(new Notification.Action.Builder(
                         Icon.createWithResource(this, R.drawable.ic_stop), "Stop", servicePi(ACTION_STOP, 4)).build())
                 .addAction(new Notification.Action.Builder(
-                        Icon.createWithResource(this, R.drawable.ic_mark), "Heard it", servicePi(ACTION_MARK, 5)).build())
+                        Icon.createWithResource(this, R.drawable.ic_refresh), "Reconnect", servicePi(ACTION_RECONNECT, 3)).build())
                 .setStyle(mediaStyle());
         return b.build();
     }
