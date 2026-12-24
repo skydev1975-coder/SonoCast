@@ -50,3 +50,5 @@ SonoCast is free forever. If you like it, you can say thanks (optional, unlocks 
 - Bitcoin: `3KTYCLkBbWiJEiszsNtQheNNH8Gmxtk2LE`
 
 Questions, bugs or ideas: https://github.com/skydev1975-coder/SonoCast/issues/new
+
+**[Get more apps on App Hub](https://antiripple.github.io/hub/)**
