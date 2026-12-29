@@ -393,7 +393,7 @@ public final class MainActivity extends Activity implements AppState.Listener {
         muteButton = optionButton(root);
         click(muteButton, new Runnable() { @Override public void run() {
             boolean broken = prefs().getBoolean("mute_broken", false);
-            boolean on = prefs().getBoolean("mute_phone", true);
+            boolean on = prefs().getBoolean("mute_phone", false);
             if (broken) {
                 prefs().edit().putBoolean("mute_broken", false).putBoolean("mute_phone", true).apply();
             } else {
@@ -492,7 +492,7 @@ public final class MainActivity extends Activity implements AppState.Listener {
                 ? "Background running: allowed" : "Background running: tap to allow (keeps sound steady)");
         batteryButton.setTextColor(bgOk ? CYAN : TEXT);
         boolean broken = prefs().getBoolean("mute_broken", false);
-        boolean on = prefs().getBoolean("mute_phone", true);
+        boolean on = prefs().getBoolean("mute_phone", false);
         muteButton.setText(broken ? "Silence phone: auto-disabled (this phone silences the share) \u2014 tap to retry"
                 : "Silence phone while casting: " + (on ? "ON" : "OFF") + "  (tap to switch)");
         muteButton.setTextColor(on && !broken ? CYAN : TEXT);

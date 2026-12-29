@@ -1,6 +1,6 @@
-# SonoCast HANDOFF (v1.3.22, versionCode 40)
+# SonoCast HANDOFF (v1.3.23, versionCode 41)
 
-Latest: 1.3.22 = Heard it in the visible notification buttons; 1.3.21 = Volume keys button text fixed, ON options highlighted; 1.3.20 = VPN hint when the scan finds no Sonos; 1.3.19 = log diagnostics + "Heard it" notification button (no sound changes); 1.3.18 = Music app + Speakers above START CASTING; 1.3.16 = fewer sensitive permissions. Before that, 1.3.15 = new main-screen order (Look chip in header, cast + volume + EQ on top), Radio stream mode removed. Open issue: ~1 s audio blip when some apps open (Reddit); same happens with another Sonos streamer, so it is Android's capture, documented in README.
+Latest: 1.3.23 = "Silence phone while casting" now starts OFF (phone keeps playing if the Sonos restarts its stream); 1.3.22 = Heard it in the visible notification buttons; 1.3.21 = Volume keys button text fixed, ON options highlighted; 1.3.20 = VPN hint when the scan finds no Sonos; 1.3.19 = log diagnostics + "Heard it" notification button (no sound changes); 1.3.18 = Music app + Speakers above START CASTING; 1.3.16 = fewer sensitive permissions. Before that, 1.3.15 = new main-screen order (Look chip in header, cast + volume + EQ on top), Radio stream mode removed. Open issue: ~1 s audio blip when some apps open (Reddit); same happens with another Sonos streamer, so it is Android's capture, documented in README.
 
 Personal Android app (com.sky75.sonocast, repo skydev1975-coder/SonoCast). Captures phone audio
 (AudioPlaybackCapture + MediaProjection) and streams it to a Sonos Play:1 "Media Room" (192.168.1.214), with EQ.
@@ -25,7 +25,7 @@ Phone: Samsung SM-S911U, Android 17 (API 37). Goals: free forever, no license/ad
 - Capture stalls (read gaps > 150 ms) happen when Android reconfigures audio as apps open/close.
 - Volume keys: MediaSession + VolumeProvider is unreliable when a music app is in the foreground. Optional
   accessibility helper SonoKeyService (needs "Allow restricted settings" on Samsung) consumes volume keys while casting.
-- Phone mute: STREAM_MUSIC set to 0 after 0.8 s of loud music. The 1 s re-silence guard in keepAlive is OFF since 1.3.4.
+- Phone mute (OFF by default since 1.3.23; user can turn it ON): STREAM_MUSIC set to 0 after 0.8 s of loud music. The 1 s re-silence guard in keepAlive is OFF since 1.3.4.
 - Status: "Streaming to X" only once Sonos is PLAYING with clients>0 (8 s hold), else "Connecting to X...".
 - Sonos poll SocketTimeouts (3-4 s replies) are the Play:1/Wi-Fi being slow; they do not interrupt audio.
 

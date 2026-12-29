@@ -166,7 +166,7 @@ public final class CastService extends Service {
         mode = intent.getIntExtra(EXTRA_MODE, 0);
         bufferMs = intent.getIntExtra(EXTRA_BUFFER, 800);
         captureUid = intent.getIntExtra(EXTRA_UID, -1);
-        muteWanted = AppState.prefs(this).getBoolean("mute_phone", true)
+        muteWanted = AppState.prefs(this).getBoolean("mute_phone", false)
                 && !AppState.prefs(this).getBoolean("mute_broken", false);
         phoneMuted = false;
         muteVerified = false;

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.23
+- "Silence phone while casting" now starts OFF, so the phone keeps playing if the Sonos restarts its stream. You can still turn it ON in the app. (If you set it before, your choice is kept.)
+
 ## 1.3.22
 - The "Heard it" button is now one of the three visible notification buttons (Vol −, Vol +, Heard it). Stop and Reconnect moved to the expanded notification.
 - Crash screen now says "send it to the developer".
