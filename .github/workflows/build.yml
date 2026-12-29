@@ -7,6 +7,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -42,3 +44,14 @@ jobs:
           name: SonoCast-apk
           path: out/*.apk
           if-no-files-found: error
+      - name: Publish the GitHub release (only when a v* tag is pushed)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          printf '\n**SHA-256**\n```\n' >> notes.md
+          (cd out && sha256sum *.apk) >> notes.md
+          printf '```\n' >> notes.md
+          gh release create "$GITHUB_REF_NAME" out/*.apk --title "SonoCast $V" --notes-file notes.md
